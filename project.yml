@@ -1,0 +1,20 @@
+name: IPTV
+
+options:
+  bundleIdPrefix: com.fasm84
+  deploymentTarget:
+    tvOS: "27.0"
+
+targets:
+  IPTV:
+    type: application
+    platform: tvOS
+    sources:
+      - path: Sources/IPTVAppleTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fasm84.iptv
+        PRODUCT_NAME: IPTV
+        TARGETED_DEVICE_FAMILY: "3"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: IPTV
