@@ -1,0 +1,42 @@
+name: Build IPTV for Apple TV
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build Apple TV app
+        run: |
+          xcodebuild \
+            -project IPTV.xcodeproj \
+            -scheme IPTV \
+            -sdk appletvos \
+            -configuration Release \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload app build
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-Apple-TV
+          path: build/Build/Products/Release-appletvos/IPTV.app
