@@ -44,16 +44,24 @@ jobs:
           name: IPTV-Apple-TV
           path: build/Build/Products/Release-appletvos/IPTV.app
 
+      
       - name: Package IPA
-        if: github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-appletvos/IPTV.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload IPTV.ipa
 
       - name: Upload IPA
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: IPTV-Apple-TV-IPA
           path: IPTV.ipa
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}.${{ github.run_attempt }}
+          name: IPTV v1.${{ github.run_number }}.${{ github.run_attempt }}
+          files: IPTV.ipa
+          make_latest: true
