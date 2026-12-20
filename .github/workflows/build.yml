@@ -5,7 +5,10 @@ on:
   push:
     branches:
       - main
-
+      
+permissions:
+  contents: write
+  
 jobs:
   build:
     runs-on: xcode-27
@@ -40,3 +43,17 @@ jobs:
         with:
           name: IPTV-Apple-TV
           path: build/Build/Products/Release-appletvos/IPTV.app
+
+      - name: Package IPA
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-appletvos/IPTV.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload IPTV.ipa
+
+      - name: Upload IPA
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-Apple-TV-IPA
+          path: IPTV.ipa
