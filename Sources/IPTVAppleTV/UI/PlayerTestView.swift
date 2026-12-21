@@ -1,4 +1,6 @@
+
 import SwiftUI
+import AVKit
 
 struct PlayerTestView: View {
     @State private var serverAddress = ""
@@ -9,6 +11,7 @@ struct PlayerTestView: View {
     @State private var streamURL: URL?
     @State private var showPlayer = false
     @State private var errorMessage = ""
+    @State private var isOpeningPlayer = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -21,19 +24,29 @@ struct PlayerTestView: View {
             SecureField("Password", text: $password)
             TextField("Channel Stream ID", text: $streamID)
 
-            Button("تشغيل الاختبار") {
+            Button {
                 startPlayback()
+            } label: {
+                if isOpeningPlayer {
+                    ProgressView()
+                } else {
+                    Text("تشغيل الاختبار")
+                }
             }
+            .disabled(isOpeningPlayer)
 
             if !errorMessage.isEmpty {
                 Text(errorMessage)
                     .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black)
-        .fullScreenCover(isPresented: $showPlayer) {
+        .fullScreenCover(isPresented: $showPlayer, onDismiss: {
+            isOpeningPlayer = false
+        }) {
             if let streamURL {
                 StreamPlayerView(streamURL: streamURL)
             }
@@ -41,16 +54,21 @@ struct PlayerTestView: View {
     }
 
     private func startPlayback() {
-        let server = serverAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let server = serverAddress
+            .trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+
+        let cleanUsername = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanStreamID = streamID.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard
             let baseURL = URL(string: server),
-            let scheme = baseURL.scheme,
-            ["http", "https"].contains(scheme.lowercased()),
-            !username.isEmpty,
+            let scheme = baseURL.scheme?.lowercased(),
+            ["http", "https"].contains(scheme),
+            baseURL.host != nil,
+            !cleanUsername.isEmpty,
             !password.isEmpty,
-            !streamID.isEmpty
+            !cleanStreamID.isEmpty
         else {
             errorMessage = "يرجى التأكد من بيانات الاتصال."
             return
@@ -63,7 +81,7 @@ struct PlayerTestView: View {
         }
 
         let address = server
-            + "/live/\(encode(username))/\(encode(password))/\(encode(streamID)).ts"
+            + "/live/\(encode(cleanUsername))/\(encode(password))/\(encode(cleanStreamID)).ts"
 
         guard let url = URL(string: address) else {
             errorMessage = "تعذر إنشاء رابط البث."
@@ -72,6 +90,9 @@ struct PlayerTestView: View {
 
         errorMessage = ""
         streamURL = url
+        isOpeningPlayer = true
         showPlayer = true
+
+        print("IPTV: Player presentation requested.")
     }
 }
