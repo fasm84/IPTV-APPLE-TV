@@ -1,3 +1,4 @@
+```yaml
 name: Build IPTV for Apple TV
 
 on:
@@ -5,10 +6,10 @@ on:
   push:
     branches:
       - main
-      
+
 permissions:
   contents: write
-  
+
 jobs:
   build:
     runs-on: xcode-27
@@ -44,18 +45,22 @@ jobs:
           name: IPTV-Apple-TV
           path: build/Build/Products/Release-appletvos/IPTV.app
 
-      
       - name: Package IPA
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-appletvos/IPTV.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload IPTV.ipa
 
+      - name: Generate SHA256 checksum
+        run: shasum -a 256 IPTV.ipa > IPTV.ipa.sha256
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: IPTV-Apple-TV-IPA
-          path: IPTV.ipa
+          path: |
+            IPTV.ipa
+            IPTV.ipa.sha256
 
       - name: Publish GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -63,5 +68,7 @@ jobs:
         with:
           tag_name: v1.${{ github.run_number }}.${{ github.run_attempt }}
           name: IPTV v1.${{ github.run_number }}.${{ github.run_attempt }}
-          files: IPTV.ipa
+          files: |
+            IPTV.ipa
+            IPTV.ipa.sha256
           make_latest: true
