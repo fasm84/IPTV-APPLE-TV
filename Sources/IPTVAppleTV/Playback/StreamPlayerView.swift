@@ -7,6 +7,7 @@ struct StreamPlayerView: View {
     @State private var player: AVPlayer?
     @State private var isLoading = true
     @State private var errorMessage = ""
+    @State private var startupTimeoutTask: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -49,6 +50,7 @@ struct StreamPlayerView: View {
         }
         .onChange(of: player?.currentItem?.status) { _, status in
             if status == .failed {
+                startupTimeoutTask?.cancel()
                 isLoading = false
                 errorMessage = player?.currentItem?.error?.localizedDescription
                     ?? "حدث خطأ أثناء تحميل البث."
@@ -56,19 +58,21 @@ struct StreamPlayerView: View {
         }
         .onChange(of: player?.timeControlStatus) { _, status in
             if status == .playing {
+                startupTimeoutTask?.cancel()
                 isLoading = false
                 errorMessage = ""
-            } else if status == .waitingToPlayAtSpecifiedRate {
-                isLoading = true
             }
         }
         .onDisappear {
+            startupTimeoutTask?.cancel()
             player?.pause()
             player = nil
         }
     }
 
     private func startPlayer() {
+        startupTimeoutTask?.cancel()
+
         isLoading = true
         errorMessage = ""
 
@@ -77,5 +81,20 @@ struct StreamPlayerView: View {
 
         player = newPlayer
         newPlayer.play()
+
+        startupTimeoutTask = Task {
+            do {
+                try await Task.sleep(for: .seconds(10))
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled else { return }
+
+            if newPlayer.timeControlStatus != .playing {
+                isLoading = false
+                errorMessage = "لم يبدأ البث خلال 10 ثوانٍ. تحقق من رابط القناة واتصال الشبكة."
+            }
+        }
     }
 }
